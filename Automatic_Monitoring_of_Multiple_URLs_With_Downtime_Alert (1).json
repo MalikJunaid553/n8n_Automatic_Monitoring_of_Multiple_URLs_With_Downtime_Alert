@@ -1,0 +1,215 @@
+{
+  "name": "Automatic_Monitoring_of_Multiple_URLs_With_Downtime_Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6b1116ca-97c8-4500-99e0-f8d8a859deae",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8768fc0e-b0ff-45b1-9cbb-4b21245c562c",
+              "name": "url_list",
+              "value": "={{ [\"https://google.com\", \"https://youtube.com\", \"https://netflix.com\"] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6949b8cc-619e-4cb9-9b41-a4f66b4ec794",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = items[0].json.url_list;\n\n// Map the array into the structure n8n expects\nreturn urls.map(url => {\n  return {\n    json: {\n      url: url\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "750178ce-005b-4aad-aed4-d178bf11c34e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "https://google.com",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 300000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "559c5ec5-862b-43a2-8f77-26f3a952bc19",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c717e378-9851-4136-a965-e6c5fb8a2c96",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": "200",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "728a5fe1-e627-4753-83e4-10b98c23c03e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "malikjunaidawan087@gmail.com",
+        "subject": "={{ $json.url }} is DOWN!",
+        "message": "=The following website is down: {{ $json.url }} Returned Status Code: {{ $json.statusCode }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "17b24544-a742-4bb1-aaee-966a89ec3a53",
+      "name": "Send a message",
+      "webhookId": "dd2cbc86-00b7-40b6-9c1f-d560a422a2c7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xiHWRdt28t3zAWYs",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c367bc87-7be9-4ff5-a4c8-e91fc3e54d7b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c4f749efac0d2cd938904f18bf0031a1e6da66b71358f70c27bc6c132dc81154"
+  },
+  "id": "zckAfYVRYRxbWVq9",
+  "tags": []
+}
